@@ -67,6 +67,7 @@ textarea#sig{width:100%;background:#0d0b07;border:1px solid #4a3510;border-radiu
 #wkOut .big{font-size:clamp(40px,13vw,68px);margin:16px 0;white-space:nowrap}
 footer{padding-top:20px;border-top:1px solid var(--line);color:#5f5f5f;font-size:11px;line-height:1.6}
 </style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <main class="wrap">
@@ -130,12 +131,17 @@ try{var sd=localStorage.getItem('rm_dep');if(sd)$('dep').value=sd}catch(e){}
 function plan(n,R,stop,pv){var raw=R/n/(stop*pv),lot=Math.floor(raw/MIN+1e-9)*MIN,low=lot<MIN;if(low)lot=MIN;lot=Math.round(lot*100)/100;
  return{n:n,lot:lot,low:low,total:Math.round(lot*n*100)/100,risk:lot*n*stop*pv}}
 
+function week(dep,L){
+ if(!(dep>0)){$('wkOut').innerHTML='<p class="hint">Впиши депозит.</p>';return}
+ var pv=1,wk=W.pips!==null?W.pips:num($('wk').value);
+ $('wkOut').innerHTML=isFinite(wk)?'<div class="l hint" style="margin:0 0 4px">Если бы ты заходил по этой системе (лот '+L.toFixed(2)+' на позицию) — за неделю мог заработать:</div><div class="big '+(wk>=0?'pos':'neg')+'">'+money(wk*L*pv,true)+'</div><p class="hint">'+wk.toLocaleString('ru-RU')+' пунктов · '+pct(wk*L*pv/dep*100)+' депозита · '+money(dep)+' → '+money(dep+wk*L*pv)+'</p>':'<p class="hint">'+(W.dbOn?'Пока нет закрытых сделок за 7 дней.':'Впиши результат канала — покажем, сколько это на твоём депозите.')+'</p>';
+}
 function calc(){
  var dep=num($('dep').value),entry=num($('entry').value),sl=num($('stop').value),dir=sl<entry?1:-1,stop=Math.round(Math.abs(entry-sl)*100),pv=1,R=dep*S.risk/100;
  $('riskNote').innerHTML=dep>0?'Можно потерять не больше <b>'+money(R)+'</b> на сделку':'';
  var ok=dep>0&&entry>0&&sl>0&&stop>0,P=[];
  $('dirNote').textContent=ok?(dir>0?'LONG':'SHORT')+' · стоп '+stop+' пунктов':'Вписывай цены из терминала, пункты посчитаются сами.';
- if(!ok){$('hLot').textContent='—';$('hSub').textContent='впиши депозит, цену входа и цену стопа';var e='';for(var k=1;k<=5;k++)e+='<button class="plan'+(k===S.n?' on':'')+'" data-n="'+k+'"><div><b>'+ord(k)+'</b></div><div class="lot">—</div></button>';$('plans').innerHTML=e;for(k=1;k<=TP;k++)$('tpw'+k).classList.toggle('off',k>S.n);S.txt='';$('copyBtn').style.display='none';$('warn').textContent='';$('res').innerHTML='';$('wkOut').innerHTML='';return}
+ if(!ok){$('hLot').textContent='—';$('hSub').textContent='впиши депозит, цену входа и цену стопа';var e='';for(var k=1;k<=5;k++)e+='<button class="plan'+(k===S.n?' on':'')+'" data-n="'+k+'"><div><b>'+ord(k)+'</b></div><div class="lot">—</div></button>';$('plans').innerHTML=e;for(k=1;k<=TP;k++)$('tpw'+k).classList.toggle('off',k>S.n);S.txt='';$('copyBtn').style.display='none';$('warn').textContent='';$('res').innerHTML='';week(dep,MIN);return}
  $('copyBtn').style.display='';
  var html='';for(var n=1;n<=5;n++){var p=plan(n,R,stop,pv);P.push(p);
   html+='<button class="plan'+(n===S.n?' on':'')+(p.low?' low':'')+'" data-n="'+n+'"><div><b>'+ord(n)+'</b><small>'+(n>1?'по '+p.lot.toFixed(2)+' на ордер · всего '+p.total.toFixed(2):'всего '+p.total.toFixed(2)+' лота')+'</small><small class="'+(p.low||p.risk>R*1.001?'r':'')+'">риск '+money(p.risk)+' ('+pct(p.risk/dep*100)+')'+(p.low?' — минимальный лот, выше лимита':'')+'</small></div><div class="lot">'+p.lot.toFixed(2)+'</div></button>'}
@@ -150,8 +156,7 @@ function calc(){
   '<div class="kpi"><div class="l">'+(function(){var f=[];for(var k=1;k<=n;k++){var v=num($('tp'+k).value);if(v>0&&(v-entry)*dir>0)f.push('TP'+k)}return f.length?'Если сработают '+f.join(' + '):'Если сработают тейки'})()+'</div><div class="v pos">'+(any?money(cum,true):'—')+'</div><div class="l">'+(any?Math.round(cum/(L*pv))+' пунктов суммарно · '+pct(cum/dep*100)+' депозита':'впиши цены тейков')+'</div></div></div>';
  if(bad.length)out+='<div class="warn">TP '+bad.join(', ')+': цена не по ту сторону от входа, в расчёт не вошла.</div>';
  $('res').innerHTML=out;
- var wk=W.pips!==null?W.pips:num($('wk').value),tot=L*n;
- $('wkOut').innerHTML=isFinite(wk)?'<div class="l hint" style="margin:0 0 4px">Если бы ты заходил по этой системе (лот '+L.toFixed(2)+' на позицию) — за неделю мог заработать:</div><div class="big '+(wk>=0?'pos':'neg')+'">'+money(wk*L*pv,true)+'</div><p class="hint">'+wk.toLocaleString('ru-RU')+' пунктов · '+pct(wk*L*pv/dep*100)+' депозита · '+money(dep)+' → '+money(dep+wk*L*pv)+'</p>':'<p class="hint">'+(W.dbOn?'Пока нет закрытых сделок за 7 дней.':'Впиши результат канала — покажем, сколько это на твоём депозите.')+'</p>';
+ week(dep,L);
 }
 $('rk').addEventListener('input',function(){S.risk=+this.value;$('rkVal').textContent=String(S.risk).replace('.',',')+'%'});
 $('plans').addEventListener('click',function(e){var b=e.target.closest('.plan');if(!b)return;S.n=+b.dataset.n;calc()});
@@ -219,6 +224,10 @@ function initAdmin(db){
  if(adm)initAdmin(db);
 })();
 })();
+</script>
+<script>
+var tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#030303');tg.setBackgroundColor('#030303')}catch(e){}}
 </script>
 </body>
 </html>
